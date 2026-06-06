@@ -7,6 +7,7 @@ import { getLoginUrl } from "@/const";
 import { useCart } from "@/contexts/CartContext";
 import { trpc } from "@/lib/trpc";
 import { motion, AnimatePresence } from "framer-motion";
+import AnnouncementBar from "@/components/AnnouncementBar";
 
 export default function StorefrontNav() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -35,10 +36,7 @@ export default function StorefrontNav() {
 
   return (
     <>
-      {/* Announcement Bar */}
-      <div className="bg-primary text-primary-foreground text-center text-xs py-2 px-4 font-medium">
-        <span className="animate-fade-in">🎉 Free shipping on orders above ₹499 · Use code <strong>WELCOME10</strong> for 10% off</span>
-      </div>
+      <AnnouncementBar />
 
       <header
         className={`sticky top-0 z-50 transition-all duration-300 ${

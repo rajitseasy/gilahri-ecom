@@ -44,7 +44,7 @@
 - [x] UTM tag auto-append support
 - [x] Fallback page for inactive/missing slugs (AffiliateRedirect page)
 - [x] Public route: /go/:slug — redirect handler
-- [ ] Admin: Affiliate links management page (AdminAffiliate)
+- [x] Admin: Affiliate links management page (AdminAffiliate)
 - [ ] Git commit: Phase 3 — Affiliate Engine
 
 ## Phase 4 — Product Catalog
@@ -68,7 +68,7 @@
 - [x] DynamicPage for CMS-driven pages
 - [x] AffiliateRedirect page (/go/:slug)
 - [x] Scroll-triggered entrance animations (Framer Motion)
-- [ ] Announcement bar component (reads from settings)
+- [x] Announcement bar component (reads from settings, dismissible)
 - [ ] Video grid section (YouTube embed with lazy load)
 - [ ] Git commit: Phase 5 — Animated Storefront UI
 
@@ -103,9 +103,9 @@
 - [ ] Git commit: Phase 8 — Analytics Dashboard
 
 ## Phase 9 — Firebase Deployment + Security + Finalization
-- [ ] Firebase Hosting configuration (firebase.json, .firebaserc)
-- [ ] Firestore security rules document
-- [ ] Environment variable documentation
-- [ ] README with deployment instructions
+- [x] Firebase deployment configuration (firebase.json, .firebaserc)
+- [x] Firestore security rules document (firestore.rules)
+- [x] Environment variable documentation (DEPLOYMENT.md)
+- [x] README with deployment instructions (DEPLOYMENT.md)
 - [ ] Final end-to-end test pass
 - [ ] Git commit: Phase 9 — Deployment Ready

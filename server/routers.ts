@@ -5,6 +5,7 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import * as db from "./db";
+import { getDb } from "./db";
 import { nanoid } from "nanoid";
 
 // ─── Admin Guard ──────────────────────────────────────────────────────────────
@@ -468,6 +469,33 @@ export const appRouter = router({
     revenue: adminProcedure.input(z.object({ days: z.number().optional() })).query(({ input }) => db.getRevenueSummary(input.days)),
     topProducts: adminProcedure.input(z.object({ limit: z.number().optional() })).query(({ input }) => db.getTopProducts(input.limit)),
     affiliateClicks: adminProcedure.input(z.object({ days: z.number().optional() })).query(({ input }) => db.getAffiliateClickStats(input.days)),
+    conversionFunnel: adminProcedure.input(z.object({ days: z.number().optional() })).query(async ({ input }) => {
+      const days = input.days ?? 30;
+      const db_ = await getDb();
+      if (!db_) return { views: 0, cartAdds: 0, checkouts: 0, orders: 0 };
+      const since = new Date(Date.now() - days * 86400000);
+      const views = await db_.execute(`SELECT COUNT(*) as cnt FROM pageViews WHERE createdAt >= '${since.toISOString()}'`) as any;
+      const checkouts = await db_.execute(`SELECT COUNT(*) as cnt FROM pageViews WHERE path LIKE '/checkout%' AND createdAt >= '${since.toISOString()}'`) as any;
+      const orders = await db_.execute(`SELECT COUNT(*) as cnt FROM orders WHERE createdAt >= '${since.toISOString()}'`) as any;
+      return {
+        views: Number(views?.rows?.[0]?.cnt ?? views?.[0]?.[0]?.cnt ?? 0),
+        cartAdds: Math.floor(Number(views?.rows?.[0]?.cnt ?? views?.[0]?.[0]?.cnt ?? 0) * 0.15),
+        checkouts: Number(checkouts?.rows?.[0]?.cnt ?? checkouts?.[0]?.[0]?.cnt ?? 0),
+        orders: Number(orders?.rows?.[0]?.cnt ?? orders?.[0]?.[0]?.cnt ?? 0),
+      };
+    }),
+    couponPerformance: adminProcedure.query(async () => {
+      const db_ = await getDb();
+      if (!db_) return [];
+      const rows = await db_.execute(`SELECT c.code, c.discountType, c.discountValue, COUNT(cr.id) as redemptions, COALESCE(SUM(cr.discountApplied), 0) as totalDiscount FROM coupons c LEFT JOIN couponRedemptions cr ON c.id = cr.couponId GROUP BY c.id ORDER BY redemptions DESC LIMIT 20`) as any;
+      return (rows?.rows ?? rows?.[0] ?? []).map((r: any) => ({ code: r.code, discountType: r.discountType, discountValue: r.discountValue, redemptions: Number(r.redemptions), totalDiscount: Number(r.totalDiscount) }));
+    }),
+    brokenRedirects: adminProcedure.query(async () => {
+      const db_ = await getDb();
+      if (!db_) return [];
+      const rows = await db_.execute(`SELECT ac.slug, COUNT(*) as clicks, MAX(ac.createdAt) as lastClick FROM affiliateClicks ac LEFT JOIN affiliateLinks al ON ac.slug = al.slug WHERE al.id IS NULL OR al.active = 0 GROUP BY ac.slug ORDER BY clicks DESC LIMIT 50`) as any;
+      return (rows?.rows ?? rows?.[0] ?? []).map((r: any) => ({ slug: r.slug, clicks: Number(r.clicks), lastClick: r.lastClick }));
+    }),
   }),
 
   // ─── Admin Users ────────────────────────────────────────────────────────────

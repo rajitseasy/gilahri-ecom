@@ -1,0 +1,139 @@
+rules_version = '2';
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Gilahri E-Commerce Platform — Firestore Security Rules
+//
+// NOTE: The primary data store for this platform is a relational MySQL/TiDB
+// database accessed via the Express/tRPC server. Firestore is used for:
+//   1. Real-time features (live order status updates, notifications)
+//   2. Analytics event streaming (page views, affiliate clicks)
+//   3. Session/cart caching for performance
+//
+// All write operations that mutate business data MUST go through the server API.
+// Direct client writes to Firestore are restricted to user-owned documents only.
+// ─────────────────────────────────────────────────────────────────────────────
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Helper Functions ──────────────────────────────────────────────────────
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isValidTimestamp(field) {
+      return field is timestamp;
+    }
+
+    // ── Users ─────────────────────────────────────────────────────────────────
+    // User profiles are created/updated by the server only.
+    // Clients can read their own profile.
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if false; // Server-side only via Admin SDK
+    }
+
+    // ── Orders ────────────────────────────────────────────────────────────────
+    // Orders are created by the server. Clients can read their own orders.
+    // Real-time status updates are pushed by the server via Admin SDK.
+
+    match /orders/{orderId} {
+      allow read: if isAuthenticated() &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if false; // Server-side only
+      allow update: if false; // Server-side only
+      allow delete: if false; // Never delete orders
+    }
+
+    // ── Carts ─────────────────────────────────────────────────────────────────
+    // Cart documents are user-owned. Guests use session-based carts.
+    // Clients can read/write their own cart cache.
+
+    match /carts/{cartId} {
+      allow read: if isOwner(cartId);
+      allow write: if isOwner(cartId) &&
+        request.resource.data.keys().hasAll(['items', 'updatedAt']) &&
+        request.resource.data.items is list;
+    }
+
+    // ── Notifications ─────────────────────────────────────────────────────────
+    // Push notifications for order updates, promotions, etc.
+    // Clients can read their own notifications and mark them as read.
+
+    match /notifications/{userId}/items/{notifId} {
+      allow read: if isOwner(userId);
+      allow update: if isOwner(userId) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt']);
+      allow create: if false; // Server-side only
+      allow delete: if isOwner(userId);
+    }
+
+    // ── Analytics Events ──────────────────────────────────────────────────────
+    // Lightweight event streaming. Clients can write page view and click events.
+    // No PII should be stored in these documents.
+
+    match /analytics/pageViews/events/{eventId} {
+      allow create: if
+        request.resource.data.keys().hasAll(['path', 'timestamp']) &&
+        request.resource.data.path is string &&
+        request.resource.data.path.size() <= 500 &&
+        isValidTimestamp(request.resource.data.timestamp);
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    match /analytics/affiliateClicks/events/{eventId} {
+      allow create: if
+        request.resource.data.keys().hasAll(['slug', 'timestamp']) &&
+        request.resource.data.slug is string &&
+        request.resource.data.slug.size() <= 100 &&
+        isValidTimestamp(request.resource.data.timestamp);
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    // ── Site Settings Cache ───────────────────────────────────────────────────
+    // Read-only public cache of site settings (theme, announcement bar, etc.)
+    // Written by the server when settings change.
+
+    match /siteSettings/{settingId} {
+      allow read: if true; // Public — used for announcement bar, theme, etc.
+      allow write: if false; // Server-side only
+    }
+
+    // ── Product Cache ─────────────────────────────────────────────────────────
+    // Read-only public cache of featured products for fast initial page load.
+    // Written by the server when products are updated.
+
+    match /productCache/{productId} {
+      allow read: if true;
+      allow write: if false; // Server-side only
+    }
+
+    // ── Admin Operations ──────────────────────────────────────────────────────
+    // Admin-only collections for audit logs and operational data.
+
+    match /auditLogs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false; // Server-side only
+    }
+
+    // ── Default Deny ──────────────────────────────────────────────────────────
+    // Deny all access to any collection not explicitly listed above.
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
