@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import StorefrontNav from "@/components/StorefrontNav";
 import StorefrontFooter from "@/components/StorefrontFooter";
+import VideoGrid from "@/components/VideoGrid";
 import { trpc } from "@/lib/trpc";
 import { useCart } from "@/contexts/CartContext";
 import { toast } from "sonner";
@@ -500,6 +501,7 @@ export default function Home() {
         <PromoBanner />
         <TrendingProducts />
         <Testimonials />
+        <VideoGrid />
         <Newsletter />
       </main>
       <StorefrontFooter />

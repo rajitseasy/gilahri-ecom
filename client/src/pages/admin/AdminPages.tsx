@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Plus, Edit2, Trash2, Eye, Check, Globe, FileText } from "lucide-react";
+import { Plus, Edit2, Trash2, Check, Globe, FileText, Layers } from "lucide-react";
 import AdminLayout from "@/components/AdminLayout";
+import SectionBuilder from "@/components/SectionBuilder";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +18,8 @@ export default function AdminPages() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<number | null>(null);
   const [form, setForm] = useState({ ...EMPTY });
+  const [sectionPageId, setSectionPageId] = useState<number | null>(null);
+  const [sectionPageName, setSectionPageName] = useState("");
 
   const { data: pages, refetch } = trpc.pages.list.useQuery({ limit: 50 });
   const create = trpc.pages.create.useMutation({ onSuccess: () => { refetch(); setOpen(false); toast.success("Page created!"); } });
@@ -64,6 +67,7 @@ export default function AdminPages() {
                         {p.status !== "published" && (
                           <Button variant="ghost" size="icon" className="h-7 w-7 btn-press text-green-600" title="Publish" onClick={() => publish.mutate({ id: p.id })}><Globe className="w-3.5 h-3.5" /></Button>
                         )}
+                        <Button variant="ghost" size="icon" className="h-7 w-7 btn-press" title="Manage sections" onClick={() => { setSectionPageId(p.id); setSectionPageName(p.title); }}><Layers className="w-3.5 h-3.5" /></Button>
                         <Button variant="ghost" size="icon" className="h-7 w-7 btn-press" onClick={() => openEdit(p)}><Edit2 className="w-3.5 h-3.5" /></Button>
                         <Button variant="ghost" size="icon" className="h-7 w-7 btn-press text-destructive hover:text-destructive" onClick={() => { if (confirm("Delete page?")) del.mutate({ id: p.id }); }}><Trash2 className="w-3.5 h-3.5" /></Button>
                       </div>
@@ -76,6 +80,17 @@ export default function AdminPages() {
           </div>
         </div>
       </div>
+
+      {/* Section Builder Panel */}
+      {sectionPageId !== null && (
+        <div className="mt-6 bg-card border border-border rounded-2xl p-5">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="font-semibold">Section Builder — {sectionPageName}</h2>
+            <Button variant="outline" size="sm" onClick={() => setSectionPageId(null)}>Close</Button>
+          </div>
+          <SectionBuilder pageId={sectionPageId} pageName={sectionPageName} />
+        </div>
+      )}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">

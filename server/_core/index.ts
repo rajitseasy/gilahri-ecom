@@ -7,6 +7,7 @@ import { registerOAuthRoutes } from "./oauth";
 import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
+import { handleRazorpayWebhook } from "../payments";
 import { serveStatic, setupVite } from "./vite";
 
 function isPortAvailable(port: number): Promise<boolean> {
@@ -31,6 +32,17 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 async function startServer() {
   const app = express();
   const server = createServer(app);
+  // Razorpay webhook — must capture raw body BEFORE json middleware
+  app.post("/api/payments/webhook",
+    express.raw({ type: "application/json" }),
+    (req, res, next) => {
+      (req as any).rawBody = req.body;
+      req.body = req.body.length ? JSON.parse(req.body.toString()) : {};
+      next();
+    },
+    handleRazorpayWebhook
+  );
+
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
