@@ -44,7 +44,19 @@ export function registerOAuthRoutes(app: Express) {
       const cookieOptions = getSessionCookieOptions(req);
       res.cookie(COOKIE_NAME, sessionToken, { ...cookieOptions, maxAge: ONE_YEAR_MS });
 
-      res.redirect(302, "/");
+      // Parse returnPath from state (supports both legacy btoa(url) and new JSON format)
+      let returnPath = "/";
+      try {
+        const decoded = Buffer.from(state, "base64").toString("utf8");
+        const parsed = JSON.parse(decoded);
+        if (parsed.returnPath && typeof parsed.returnPath === "string" && parsed.returnPath.startsWith("/")) {
+          returnPath = parsed.returnPath;
+        }
+      } catch {
+        // Legacy format: state was btoa(redirectUri) — just redirect to home
+      }
+
+      res.redirect(302, returnPath);
     } catch (error) {
       console.error("[OAuth] Callback failed", error);
       res.status(500).json({ error: "OAuth callback failed" });

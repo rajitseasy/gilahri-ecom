@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Megaphone } from "lucide-react";
 import { trpc } from "@/lib/trpc";
@@ -13,7 +13,7 @@ export default function AnnouncementBar() {
   }, {} as Record<string, string>);
 
   const text = settingsMap["announcement_text"];
-  const enabled = settingsMap["announcement_enabled"] === "true";
+  const enabled = settingsMap["announcement_active"] === "true" || settingsMap["announcement_enabled"] === "true";
   const bgColor = settingsMap["announcement_bg"] ?? "#7c3aed";
   const textColor = settingsMap["announcement_text_color"] ?? "#ffffff";
   const link = settingsMap["announcement_link"];

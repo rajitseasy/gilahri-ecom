@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+
+# Sitemap
+Sitemap: https://gilahri.manus.space/sitemap.xml

@@ -2,6 +2,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { lazy, Suspense } from "react";
 import { Route, Switch } from "wouter";
+import AdminGuard from "./components/AdminGuard";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { CartProvider } from "./contexts/CartContext";
@@ -56,18 +57,18 @@ function Router() {
         <Route path="/account/orders" component={AccountOrders} />
         <Route path="/account/profile" component={AccountProfile} />
 
-        {/* Admin Panel */}
-        <Route path="/admin" component={AdminDashboard} />
-        <Route path="/admin/products" component={AdminProducts} />
-        <Route path="/admin/orders" component={AdminOrders} />
-        <Route path="/admin/pages" component={AdminPages} />
-        <Route path="/admin/affiliate" component={AdminAffiliate} />
-        <Route path="/admin/coupons" component={AdminCoupons} />
-        <Route path="/admin/categories" component={AdminCategories} />
-        <Route path="/admin/analytics" component={AdminAnalytics} />
-        <Route path="/admin/messages" component={AdminMessages} />
-        <Route path="/admin/audit-logs" component={AdminAuditLogs} />
-        <Route path="/admin/settings" component={AdminSettings} />
+        {/* Admin Panel — protected by AdminGuard (requires auth + admin role) */}
+        <Route path="/admin">{() => <AdminGuard><AdminDashboard /></AdminGuard>}</Route>
+        <Route path="/admin/products">{() => <AdminGuard><AdminProducts /></AdminGuard>}</Route>
+        <Route path="/admin/orders">{() => <AdminGuard><AdminOrders /></AdminGuard>}</Route>
+        <Route path="/admin/pages">{() => <AdminGuard><AdminPages /></AdminGuard>}</Route>
+        <Route path="/admin/affiliate">{() => <AdminGuard><AdminAffiliate /></AdminGuard>}</Route>
+        <Route path="/admin/coupons">{() => <AdminGuard><AdminCoupons /></AdminGuard>}</Route>
+        <Route path="/admin/categories">{() => <AdminGuard><AdminCategories /></AdminGuard>}</Route>
+        <Route path="/admin/analytics">{() => <AdminGuard><AdminAnalytics /></AdminGuard>}</Route>
+        <Route path="/admin/messages">{() => <AdminGuard><AdminMessages /></AdminGuard>}</Route>
+        <Route path="/admin/audit-logs">{() => <AdminGuard><AdminAuditLogs /></AdminGuard>}</Route>
+        <Route path="/admin/settings">{() => <AdminGuard><AdminSettings /></AdminGuard>}</Route>
 
         {/* Dynamic CMS Pages */}
         <Route path="/p/:slug" component={DynamicPage} />
